@@ -48,11 +48,21 @@ export async function POST(req: NextRequest) {
     }
 
     const uploadDir = path.join(process.cwd(), "public", "uploads");
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
+    try {
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      fs.writeFileSync(path.join(uploadDir, filename), bytes);
+      return NextResponse.json({ url: `/uploads/${filename}`, filename });
+    } catch {
+      return NextResponse.json(
+        {
+          error:
+            "Local upload directory is read-only in serverless mode. Configure Supabase Storage environment variables for uploads.",
+        },
+        { status: 503 }
+      );
     }
-    fs.writeFileSync(path.join(uploadDir, filename), bytes);
-    return NextResponse.json({ url: `/uploads/${filename}`, filename });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Upload failed" },

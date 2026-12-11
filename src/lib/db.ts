@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { seedDatabase } from "./seed";
@@ -221,16 +222,37 @@ function initSchema(db: DatabaseSync): void {
   `);
 }
 
+function resolveWritableDataDir(): string {
+  const localDir = path.join(process.cwd(), "data");
+  const isServerless = Boolean(
+    process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.VERCEL
+  );
+
+  if (!isServerless) {
+    try {
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
+      }
+      fs.accessSync(localDir, fs.constants.W_OK);
+      return localDir;
+    } catch {
+      // Fall back to OS temp dir if workspace is read-only
+    }
+  }
+
+  const tmpDir = path.join(os.tmpdir(), "ascendpath-data");
+  if (!fs.existsSync(tmpDir)) {
+    fs.mkdirSync(tmpDir, { recursive: true });
+  }
+  return tmpDir;
+}
+
 export function getDb(): DatabaseSync {
   if (globalForDb.__ascendpathDb) {
     return globalForDb.__ascendpathDb;
   }
 
-  const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
-
+  const dataDir = resolveWritableDataDir();
   const dbPath = path.join(dataDir, "platform.db");
   const db = new DatabaseSync(dbPath);
   initSchema(db);
