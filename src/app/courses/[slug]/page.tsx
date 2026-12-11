@@ -36,22 +36,24 @@ export default async function CourseDetailPage({
       )
     : false;
 
-  const reviews = db
-    .prepare(`
-      SELECT r.*, u.name as user_name, u.avatar_url as user_avatar
-      FROM reviews r
-      JOIN users u ON r.user_id = u.id
-      WHERE r.course_id = ?
-      ORDER BY r.created_at DESC
-    `)
-    .all(course.id) as {
-    id: string;
-    user_name: string;
-    user_avatar: string;
-    rating: number;
-    comment: string;
-    created_at: string;
-  }[];
+  const reviews = (
+    db
+      .prepare(`
+        SELECT r.*, u.name as user_name, u.avatar_url as user_avatar
+        FROM reviews r
+        JOIN users u ON r.user_id = u.id
+        WHERE r.course_id = ?
+        ORDER BY r.created_at DESC
+      `)
+      .all(course.id) as {
+      id: string;
+      user_name: string;
+      user_avatar: string;
+      rating: number;
+      comment: string;
+      created_at: string;
+    }[]
+  ).map((r) => ({ ...r }));
 
   return (
     <CourseDetailClient

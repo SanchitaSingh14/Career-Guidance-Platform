@@ -73,38 +73,42 @@ export default async function LiveClassroomPage({
   }
 
   const db = getDb();
-  const messages = db
-    .prepare("SELECT * FROM live_messages WHERE live_class_id = ? ORDER BY created_at ASC")
-    .all(liveClass.id) as {
-    id: string;
-    user_id: string;
-    user_name: string;
-    user_role: string;
-    message: string;
-    type: "chat" | "qa";
-    is_answered: number;
-    answer_text: string;
-    created_at: string;
-  }[];
+  const messages = (
+    db
+      .prepare("SELECT * FROM live_messages WHERE live_class_id = ? ORDER BY created_at ASC")
+      .all(liveClass.id) as {
+      id: string;
+      user_id: string;
+      user_name: string;
+      user_role: string;
+      message: string;
+      type: "chat" | "qa";
+      is_answered: number;
+      answer_text: string;
+      created_at: string;
+    }[]
+  ).map((m) => ({ ...m }));
 
-  const attendance = db
-    .prepare(`
-      SELECT la.*, u.name as user_name, u.email as user_email, u.role as user_role
-      FROM live_attendance la
-      JOIN users u ON la.user_id = u.id
-      WHERE la.live_class_id = ?
-      ORDER BY la.joined_at DESC
-    `)
-    .all(liveClass.id) as {
-    id: string;
-    user_id: string;
-    user_name: string;
-    user_email: string;
-    user_role: string;
-    joined_at: string;
-    last_seen_at: string;
-    duration_seconds: number;
-  }[];
+  const attendance = (
+    db
+      .prepare(`
+        SELECT la.*, u.name as user_name, u.email as user_email, u.role as user_role
+        FROM live_attendance la
+        JOIN users u ON la.user_id = u.id
+        WHERE la.live_class_id = ?
+        ORDER BY la.joined_at DESC
+      `)
+      .all(liveClass.id) as {
+      id: string;
+      user_id: string;
+      user_name: string;
+      user_email: string;
+      user_role: string;
+      joined_at: string;
+      last_seen_at: string;
+      duration_seconds: number;
+    }[]
+  ).map((a) => ({ ...a }));
 
   return (
     <div className="bg-slate-50 min-h-screen py-8">

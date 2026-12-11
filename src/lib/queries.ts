@@ -72,7 +72,8 @@ export function getCourses(filters?: {
     ${where}
     ORDER BY c.students_count DESC, c.created_at DESC
   `;
-  return db.prepare(sql).all(...params) as unknown as Course[];
+  const rows = db.prepare(sql).all(...params) as unknown as Course[];
+  return rows.map((row) => ({ ...row }));
 }
 
 export function getCourseBySlug(slug: string): Course | null {
@@ -90,7 +91,7 @@ export function getCourseBySlug(slug: string): Course | null {
       WHERE c.slug = ? OR c.id = ?
     `)
     .get(slug, slug) as unknown as Course | undefined;
-  return row ?? null;
+  return row ? { ...row } : null;
 }
 
 export function getCourseCurriculum(courseId: string, userId?: string): Chapter[] {
@@ -113,7 +114,9 @@ export function getCourseCurriculum(courseId: string, userId?: string): Chapter[
 
   return chapters.map((ch) => ({
     ...ch,
-    lectures: lectures.filter((l) => l.chapter_id === ch.id),
+    lectures: lectures
+      .filter((l) => l.chapter_id === ch.id)
+      .map((l) => ({ ...l })),
   }));
 }
 
@@ -146,7 +149,7 @@ export function getLiveClasses(filters?: { status?: string; instructorId?: strin
     params.push(filters.instructorId);
   }
   const where = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
-  return db
+  const rows = db
     .prepare(`
       SELECT lc.*,
              c.title as course_title,
@@ -164,6 +167,7 @@ export function getLiveClasses(filters?: { status?: string; instructorId?: strin
         lc.scheduled_at ASC
     `)
     .all(...params) as unknown as LiveClass[];
+  return rows.map((row) => ({ ...row }));
 }
 
 export function getLiveClassById(id: string): LiveClass | null {
@@ -183,7 +187,7 @@ export function getLiveClassById(id: string): LiveClass | null {
       WHERE lc.id = ? OR lc.room_code = ?
     `)
     .get(id, id) as unknown as LiveClass | undefined;
-  return row ?? null;
+  return row ? { ...row } : null;
 }
 
 export function getCareerPaths(filters?: { stage?: string; sector?: string; search?: string }): CareerPath[] {
@@ -204,9 +208,10 @@ export function getCareerPaths(filters?: { stage?: string; sector?: string; sear
     params.push(q, q, q);
   }
   const where = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
-  return db
+  const rows = db
     .prepare(`SELECT * FROM career_paths ${where} ORDER BY created_at DESC`)
     .all(...params) as unknown as CareerPath[];
+  return rows.map((row) => ({ ...row }));
 }
 
 export function getCareerPathBySlug(slug: string): CareerPath | null {
@@ -214,5 +219,5 @@ export function getCareerPathBySlug(slug: string): CareerPath | null {
   const row = db
     .prepare("SELECT * FROM career_paths WHERE slug = ? OR id = ?")
     .get(slug, slug) as unknown as CareerPath | undefined;
-  return row ?? null;
+  return row ? { ...row } : null;
 }
